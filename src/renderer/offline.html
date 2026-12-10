@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <title>Sin conexión — Open WebUI Desktop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-center">
+    <main class="card">
+      <div class="brand-header">
+        <img src="../../assets/icon.png" alt="Open WebUI Desktop" class="brand-icon" />
+        <div>
+          <h1>No se pudo conectar</h1>
+          <p class="subtitle">Tu instancia de Open WebUI no responde en este momento</p>
+        </div>
+      </div>
+
+      <div class="offline-url-row">
+        <span id="server-url-box" class="offline-url-text">Cargando...</span>
+        <span id="route-badge" class="badge hidden">Tailscale</span>
+      </div>
+
+      <div id="ts-warning-box" class="status-box warn" role="alert"></div>
+      <div id="error-box" class="status-box visible error">Verificando estado del servidor...</div>
+
+      <div class="progress-track">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+
+      <div class="retry-meta">
+        <span id="countdown-text">Preparando reintento automático...</span>
+        <button type="button" id="btn-toggle-auto" class="btn btn-secondary btn-sm">Pausar</button>
+      </div>
+
+      <div class="actions-between">
+        <div class="inline-flex">
+          <button type="button" id="btn-settings" class="btn btn-secondary">Configuración</button>
+          <button type="button" id="btn-switch-route" class="btn btn-tailscale hidden">Usar Tailscale</button>
+        </div>
+        <button type="button" id="btn-retry" class="btn btn-primary">Reintentar ahora</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="offline.js"></script>
+</body>
+</html>

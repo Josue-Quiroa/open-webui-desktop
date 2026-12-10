@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <title>Conectar — Open WebUI Desktop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page-center">
+    <main class="card">
+      <div class="brand-header">
+        <img src="../../assets/icon.png" alt="Open WebUI Desktop" class="brand-icon" />
+        <div>
+          <h1>Open WebUI Desktop</h1>
+          <p class="subtitle">Conéctate a tu Open WebUI local, remoto o por Tailscale</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button type="button" id="tab-local" class="tab-btn active" role="tab" aria-selected="true">
+          Local / URL
+        </button>
+        <button type="button" id="tab-tailscale" class="tab-btn ts-tab" role="tab" aria-selected="false">
+          Tailscale
+        </button>
+      </div>
+
+      <form id="setup-form" novalidate>
+        <!-- Tab: Local / URL -->
+        <div id="pane-local">
+          <div class="field">
+            <label for="server-url">URL de tu servidor Open WebUI</label>
+            <input
+              id="server-url"
+              type="url"
+              placeholder="http://localhost:3000"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <div class="presets">
+              <button type="button" class="chip" data-url="http://localhost:3000">localhost:3000</button>
+              <button type="button" class="chip" data-url="http://localhost:8080">localhost:8080</button>
+              <button type="button" class="chip" data-url="http://127.0.0.1:3000">127.0.0.1:3000</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab: Tailscale -->
+        <div id="pane-tailscale" class="hidden">
+          <div class="field">
+            <div class="label-row">
+              <label for="tailscale-url">Dirección de Tailscale (IP 100.x.y.z o MagicDNS .ts.net)</label>
+              <span class="badge tailscale">Tailscale</span>
+            </div>
+            <input
+              id="tailscale-url"
+              type="url"
+              placeholder="http://100.x.y.z:3000 o https://mi-pc.tailxxxx.ts.net"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <p class="hint">
+              Puedes escribir una IP Tailscale con puerto (ej. <code>100.80.12.5:3000</code>) o un dominio MagicDNS (ej. <code>mi-server.tail1234.ts.net</code>).
+            </p>
+          </div>
+
+          <div class="ts-panel">
+            <div class="ts-panel-header">
+              <span id="ts-status-badge" class="badge">Comprobando Tailscale...</span>
+              <button type="button" id="btn-ts-refresh" class="btn btn-secondary btn-sm">Detectar equipos</button>
+            </div>
+
+            <div class="ts-port-row">
+              <span>Al elegir equipo usar:</span>
+              <button type="button" class="chip active" data-ts-format="ip-3000">IP :3000</button>
+              <button type="button" class="chip" data-ts-format="ip-8080">IP :8080</button>
+              <button type="button" class="chip" data-ts-format="dns-https">MagicDNS HTTPS</button>
+            </div>
+
+            <div id="ts-peers" class="ts-peers"></div>
+            <p id="ts-panel-hint" class="hint"></p>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="allow-self-signed" />
+          <div>
+            <div class="checkbox-title">Aceptar certificados HTTPS autofirmados</div>
+            <div class="checkbox-desc">Útil si usas HTTPS propio (en Tailscale Serve con MagicDNS suele ser válido automáticamente).</div>
+          </div>
+        </label>
+
+        <div id="status-box" class="status-box" role="status"></div>
+
+        <div class="actions">
+          <button type="button" id="btn-test" class="btn btn-secondary">Probar conexión</button>
+          <button type="submit" id="btn-connect" class="btn btn-primary">Guardar y conectar</button>
+        </div>
+      </form>
+
+      <p class="hint" style="margin-top: 16px;">
+        Tip: En Configuración (<span class="kbd">Ctrl</span> + <span class="kbd">,</span>) también puedes guardar <strong>ambas</strong> direcciones (local + Tailscale) con cambio automático.
+      </p>
+    </main>
+  </div>
+
+  <script src="setup.js"></script>
+</body>
+</html>

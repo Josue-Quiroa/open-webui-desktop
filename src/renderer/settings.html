@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:;" />
+  <title>Configuración — Open WebUI Desktop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="settings-shell">
+    <header class="settings-header">
+      <h1>Configuración</h1>
+      <span id="version-pill" class="version-pill">v1.0.0</span>
+    </header>
+
+    <div class="settings-body">
+      <div id="global-status" class="status-box" role="status"></div>
+
+      <section class="settings-section">
+        <h2>Servidor Open WebUI y Tailscale</h2>
+
+        <div class="field">
+          <label for="server-url">URL principal (local o dominio)</label>
+          <div class="input-row">
+            <input
+              id="server-url"
+              type="url"
+              placeholder="http://localhost:3000 (opcional si solo usas Tailscale)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-test-primary" class="btn btn-secondary">Probar</button>
+          </div>
+          <div class="presets">
+            <button type="button" class="chip" data-url="http://localhost:3000">localhost:3000</button>
+            <button type="button" class="chip" data-url="http://localhost:8080">localhost:8080</button>
+            <button type="button" class="chip" data-url="http://127.0.0.1:3000">127.0.0.1:3000</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="tailscale-url">Dirección de Tailscale (IP 100.x.y.z o MagicDNS .ts.net)</label>
+            <span class="badge tailscale">Tailscale</span>
+          </div>
+          <div class="input-row">
+            <input
+              id="tailscale-url"
+              type="url"
+              placeholder="http://100.x.y.z:3000 o https://equipo.tailxxxx.ts.net"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-test-tailscale" class="btn btn-tailscale">Probar</button>
+          </div>
+
+          <div class="ts-panel">
+            <div class="ts-panel-header">
+              <span id="ts-status-badge" class="badge">Sin consultar</span>
+              <button type="button" id="btn-ts-refresh" class="btn btn-secondary btn-sm">Detectar equipos Tailscale</button>
+            </div>
+            <div class="ts-port-row">
+              <span>Formato al elegir equipo:</span>
+              <button type="button" class="chip active" data-ts-format="ip-3000">IP :3000</button>
+              <button type="button" class="chip" data-ts-format="ip-8080">IP :8080</button>
+              <button type="button" class="chip" data-ts-format="dns-https">MagicDNS HTTPS</button>
+            </div>
+            <div id="ts-peers" class="ts-peers"></div>
+            <p id="ts-panel-hint" class="hint">Puedes detectar tus dispositivos del tailnet o escribir la dirección Tailscale manualmente.</p>
+          </div>
+        </div>
+
+        <div id="test-status" class="status-box" role="status"></div>
+
+        <div class="field">
+          <label for="connection-mode">Modo de conexión</label>
+          <select id="connection-mode">
+            <option value="auto">Automático (intenta principal y si falla usa Tailscale)</option>
+            <option value="primary">Solo servidor principal</option>
+            <option value="tailscale">Solo dirección Tailscale</option>
+          </select>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="allow-self-signed" />
+          <div>
+            <div class="checkbox-title">Aceptar certificados HTTPS autofirmados</div>
+            <div class="checkbox-desc">Se aplica únicamente a los hosts configurados (principal y Tailscale).</div>
+          </div>
+        </label>
+
+        <div class="field" style="margin-top: 8px; margin-bottom: 0;">
+          <label for="auto-retry">Intervalo de reintento automático cuando no haya conexión (segundos)</label>
+          <input id="auto-retry" type="number" min="3" max="60" step="1" style="max-width: 120px;" />
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h2>Interfaz y Ventana</h2>
+
+        <div class="field">
+          <label for="zoom-range">Zoom de Open WebUI</label>
+          <div class="range-row">
+            <input id="zoom-range" type="range" min="75" max="150" step="5" value="100" />
+            <span id="zoom-value" class="range-value">100%</span>
+            <button type="button" id="btn-zoom-reset" class="btn btn-secondary btn-sm">100%</button>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="close-to-tray" />
+          <div>
+            <div class="checkbox-title">Minimizar a la bandeja del sistema al cerrar</div>
+            <div class="checkbox-desc">Al pulsar X la app queda activa en segundo plano junto al reloj.</div>
+          </div>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="always-on-top" />
+          <div>
+            <div class="checkbox-title">Mantener ventana siempre visible</div>
+            <div class="checkbox-desc">Mantiene Open WebUI por encima de otras ventanas.</div>
+          </div>
+        </label>
+      </section>
+
+      <section class="settings-section">
+        <h2>Atajo global e inicio con Windows</h2>
+
+        <div class="field">
+          <label for="shortcut-input">Atajo global para mostrar / ocultar ventana</label>
+          <div class="shortcut-box">
+            <input
+              id="shortcut-input"
+              class="shortcut-input"
+              type="text"
+              readonly
+              placeholder="Desactivado"
+            />
+            <button type="button" id="btn-record-shortcut" class="btn btn-secondary btn-sm">Grabar</button>
+            <button type="button" id="btn-reset-shortcut" class="btn btn-secondary btn-sm">Default</button>
+            <button type="button" id="btn-clear-shortcut" class="btn btn-secondary btn-sm">Quitar</button>
+          </div>
+          <p class="hint">Haz clic en "Grabar" y presiona una combinación (ej. Ctrl + Shift + O).</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="open-at-login" />
+          <div>
+            <div class="checkbox-title">Iniciar automáticamente con Windows</div>
+            <div id="login-hint" class="checkbox-desc">Abre la app automáticamente al iniciar sesión.</div>
+          </div>
+        </label>
+
+        <label id="start-minimized-row" class="checkbox-row sub-option">
+          <input type="checkbox" id="start-minimized" />
+          <div>
+            <div class="checkbox-title">Iniciar oculto en la bandeja del sistema</div>
+            <div class="checkbox-desc">Arranca en segundo plano sin abrir la ventana al encender el PC.</div>
+          </div>
+        </label>
+      </section>
+
+      <section class="settings-section">
+        <h2>Mantenimiento</h2>
+        <div class="inline-flex">
+          <button type="button" id="btn-clear-cache" class="btn btn-secondary btn-sm">Limpiar caché</button>
+          <button type="button" id="btn-clear-session" class="btn btn-danger btn-sm">Reiniciar sesión y cookies</button>
+        </div>
+        <p class="hint">Útil si Open WebUI muestra archivos desactualizados o problemas de inicio de sesión.</p>
+      </section>
+    </div>
+
+    <footer class="settings-footer">
+      <button type="button" id="btn-cancel" class="btn btn-secondary">Cancelar</button>
+      <button type="button" id="btn-save" class="btn btn-primary">Guardar cambios</button>
+    </footer>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>
