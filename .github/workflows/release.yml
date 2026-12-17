@@ -1,0 +1,99 @@
+name: Release Windows (Rust + Tauri v2)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag del release (ej. v2.0.0)'
+        required: false
+        default: 'v2.0.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build & Publish Windows x64
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+
+      - name: Install Tauri CLI v2
+        uses: taiki-e/install-action@cargo-tauri
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          cd src-tauri
+          cargo test
+
+      - name: Build NSIS installer & portable binary
+        shell: pwsh
+        run: |
+          cd src-tauri
+          cargo tauri build --bundles nsis
+
+      - name: Stage release executables
+        shell: pwsh
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.tag }}") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item "src-tauri/target/release/open-webui-desktop.exe" "dist/Open WebUI Desktop-$ver-Portable.exe" -Force
+          $nsis = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { throw "No NSIS setup exe generated" }
+          Copy-Item $nsis.FullName "dist/Open WebUI Desktop-$ver-Setup.exe" -Force
+          Get-ChildItem dist/*.exe | Select-Object Name, Length
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = if ("${{ github.event_name }}" -eq "workflow_dispatch" -and "${{ inputs.tag }}") { "${{ inputs.tag }}" } else { "${{ github.ref_name }}" }
+          $ver = $tag.TrimStart('v')
+          $portable = "dist/Open WebUI Desktop-$ver-Portable.exe"
+          $setup = "dist/Open WebUI Desktop-$ver-Setup.exe"
+
+          $notesLines = @(
+            "## Open WebUI Desktop $tag (Rust + Tauri v2)",
+            "",
+            "Migración completa a **Rust + Tauri v2 + WebView2 nativo**, mucho más ligera y rápida que la v1 en Electron (mantenida en la etiqueta ``v1-electron``).",
+            "",
+            "### Descargas para Windows (x64)",
+            "- **Instalador (``Open WebUI Desktop-$ver-Setup.exe``)**: instalación guiada con accesos directos en escritorio y Menú Inicio.",
+            "- **Portable (``Open WebUI Desktop-$ver-Portable.exe``)**: ejecutable independiente sin instalación (~5 MB).",
+            "",
+            "### Novedades incluidas",
+            "- **Motor de Colores para Comandos e IAs (Command & ANSI Enhancer)**:",
+            "  - Colorea bloques sin etiqueta, ``bash``, ``sh``, ``zsh``, ``powershell``, ``ps1``, ``pwsh``, ``cmd``, ``bat``, ``console``, ``terminal``, ``text``, ``output`` y ``diff``.",
+            "  - Integración no destructiva sobre **CodeMirror 6** y ``highlight.js`` (mantiene intacto el botón **Copiar**).",
+            "  - Renderizador **ANSI SGR completo** (16 colores, 256 colores y TrueColor RGB) + comandos inline.",
+            "  - Selector de temas en vivo (*Tokyo Night*, *Catppuccin Mocha*, *Dracula*, *Gruvbox Dark*, *Original*).",
+            "- **Integración flexible con OpenCode GUI**:",
+            "  - Conéctate por URL local, por **Tailscale** o lanza un ejecutable/comando local personalizado (con opción de auto-inicio y ventana independiente).",
+            "- **Compatibilidad total con v1**: conserva tu configuración actual en ``%APPDATA%\open-webui-desktop\config.json``, detección de equipos Tailscale, failover automático y certificados autofirmados por host."
+          )
+          $notesFile = "dist/release-notes.md"
+          Set-Content -Path $notesFile -Value ($notesLines -join "`n") -Encoding UTF8
+
+          $exists = gh release view $tag --repo "${{ github.repository }}" 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --repo "${{ github.repository }}" --title "Open WebUI Desktop $tag" --notes-file $notesFile
+            gh release upload $tag $portable $setup --repo "${{ github.repository }}" --clobber
+          } else {
+            gh release create $tag $portable $setup --repo "${{ github.repository }}" --title "Open WebUI Desktop $tag" --notes-file $notesFile
+          }
