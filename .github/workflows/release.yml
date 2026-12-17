@@ -32,7 +32,9 @@ jobs:
           workspaces: src-tauri -> target
 
       - name: Install Tauri CLI v2
-        uses: taiki-e/install-action@cargo-tauri
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
 
       - name: Run unit tests
         shell: pwsh
