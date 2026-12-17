@@ -11,16 +11,19 @@
   <div class="page-center">
     <main class="card">
       <div class="brand-header">
-        <img src="../../assets/icon.png" alt="Open WebUI Desktop" class="brand-icon" />
+        <img src="assets/icon.png" alt="Open WebUI Desktop" class="brand-icon" />
         <div>
-          <h1>No se pudo conectar</h1>
-          <p class="subtitle">Tu instancia de Open WebUI no responde en este momento</p>
+          <h1 id="offline-title">No se pudo conectar</h1>
+          <p id="offline-subtitle" class="subtitle">Tu instancia no responde en este momento</p>
         </div>
       </div>
 
       <div class="offline-url-row">
         <span id="server-url-box" class="offline-url-text">Cargando...</span>
-        <span id="route-badge" class="badge hidden">Tailscale</span>
+        <div class="inline-flex">
+          <span id="workspace-badge" class="badge">Open WebUI</span>
+          <span id="route-badge" class="badge hidden">Tailscale</span>
+        </div>
       </div>
 
       <div id="ts-warning-box" class="status-box warn" role="alert"></div>
@@ -39,12 +42,14 @@
         <div class="inline-flex">
           <button type="button" id="btn-settings" class="btn btn-secondary">Configuración</button>
           <button type="button" id="btn-switch-route" class="btn btn-tailscale hidden">Usar Tailscale</button>
+          <button type="button" id="btn-switch-ws" class="btn btn-secondary hidden">Ir a Open WebUI</button>
         </div>
         <button type="button" id="btn-retry" class="btn btn-primary">Reintentar ahora</button>
       </div>
     </main>
   </div>
 
+  <script src="bridge.js"></script>
   <script src="offline.js"></script>
 </body>
 </html>

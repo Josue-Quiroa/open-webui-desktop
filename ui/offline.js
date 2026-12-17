@@ -1,4 +1,7 @@
+const offlineTitle = document.getElementById('offline-title');
+const offlineSubtitle = document.getElementById('offline-subtitle');
 const serverUrlBox = document.getElementById('server-url-box');
+const workspaceBadge = document.getElementById('workspace-badge');
 const routeBadge = document.getElementById('route-badge');
 const tsWarningBox = document.getElementById('ts-warning-box');
 const errorBox = document.getElementById('error-box');
@@ -8,6 +11,7 @@ const btnToggleAuto = document.getElementById('btn-toggle-auto');
 const btnRetry = document.getElementById('btn-retry');
 const btnSettings = document.getElementById('btn-settings');
 const btnSwitchRoute = document.getElementById('btn-switch-route');
+const btnSwitchWs = document.getElementById('btn-switch-ws');
 
 let retryIntervalSeconds = 5;
 let remainingMs = 5000;
@@ -16,6 +20,7 @@ let isChecking = false;
 let tickHandle = null;
 let lastTickAt = Date.now();
 let switchTargetMode = null;
+let activeWorkspace = 'openwebui';
 
 function updateCountdownUI() {
   if (isChecking) {
@@ -62,7 +67,7 @@ async function attemptReconnect() {
   isChecking = true;
   btnRetry.disabled = true;
   errorBox.className = 'status-box visible info';
-  errorBox.textContent = 'Intentando conectar con Open WebUI...';
+  errorBox.textContent = `Intentando conectar con ${activeWorkspace === 'opencode' ? 'OpenCode GUI' : 'Open WebUI'}...`;
   updateCountdownUI();
 
   try {
@@ -133,12 +138,36 @@ btnSwitchRoute.addEventListener('click', async () => {
   }
 });
 
+btnSwitchWs.addEventListener('click', async () => {
+  const nextWs = activeWorkspace === 'opencode' ? 'openwebui' : 'opencode';
+  btnSwitchWs.disabled = true;
+  try {
+    await window.desktopAPI.switchWorkspace(nextWs);
+  } finally {
+    btnSwitchWs.disabled = false;
+  }
+});
+
 async function refreshState() {
   const state = await window.desktopAPI.getState();
   if (!state || !state.config) return;
 
   const cfg = state.config;
-  const shownUrl = state.activeUrl || cfg.serverUrl || cfg.tailscaleUrl || '(Sin URL configurada)';
+  activeWorkspace = state.activeWorkspace || 'openwebui';
+  const isOpenCode = activeWorkspace === 'opencode';
+
+  workspaceBadge.textContent = isOpenCode ? 'OpenCode GUI' : 'Open WebUI';
+  offlineTitle.textContent = 'No se pudo conectar';
+  offlineSubtitle.textContent = isOpenCode
+    ? 'Tu instancia de OpenCode GUI no responde en este momento'
+    : 'Tu instancia de Open WebUI no responde en este momento';
+
+  const shownUrl =
+    state.activeUrl ||
+    (isOpenCode
+      ? cfg.opencode?.serverUrl || cfg.opencode?.tailscaleUrl
+      : cfg.serverUrl || cfg.tailscaleUrl) ||
+    '(Sin URL configurada)';
   serverUrlBox.textContent = shownUrl;
 
   const viaTailscale = Boolean(state.activeViaTailscale);
@@ -149,8 +178,7 @@ async function refreshState() {
     routeBadge.className = 'badge hidden';
   }
 
-  // Show quick-switch button if the alternative route is configured
-  if (cfg.serverUrl && cfg.tailscaleUrl) {
+  if (!isOpenCode && cfg.serverUrl && cfg.tailscaleUrl) {
     if (cfg.connectionMode === 'primary') {
       switchTargetMode = 'tailscale';
       btnSwitchRoute.textContent = 'Usar Tailscale';
@@ -168,12 +196,19 @@ async function refreshState() {
     btnSwitchRoute.classList.add('hidden');
   }
 
+  if (isOpenCode && (cfg.serverUrl || cfg.tailscaleUrl)) {
+    btnSwitchWs.textContent = 'Volver a Open WebUI';
+    btnSwitchWs.classList.remove('hidden');
+  } else {
+    btnSwitchWs.classList.add('hidden');
+  }
+
   retryIntervalSeconds = cfg.autoRetrySeconds || 5;
   remainingMs = retryIntervalSeconds * 1000;
 
   errorBox.className = 'status-box visible error';
   errorBox.textContent =
-    state.lastError || 'No se pudo establecer conexión con tu servidor Open WebUI.';
+    state.lastError || 'No se pudo establecer conexión con el servidor.';
 
   await checkTailscaleWarning(viaTailscale);
   updateCountdownUI();

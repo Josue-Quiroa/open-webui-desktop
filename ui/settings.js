@@ -1,12 +1,34 @@
 const versionPill = document.getElementById('version-pill');
 const globalStatus = document.getElementById('global-status');
 const testStatus = document.getElementById('test-status');
+const ocStatus = document.getElementById('oc-status');
 
 const urlInput = document.getElementById('server-url');
 const tailscaleUrlInput = document.getElementById('tailscale-url');
 const connectionModeSelect = document.getElementById('connection-mode');
 const allowSelfSignedInput = document.getElementById('allow-self-signed');
 const autoRetryInput = document.getElementById('auto-retry');
+
+// Color Enhancer controls
+const enhancerEnabledInput = document.getElementById('enhancer-enabled');
+const enhancerThemeSelect = document.getElementById('enhancer-theme');
+const enhancerAnsiInput = document.getElementById('enhancer-ansi');
+const enhancerInlineInput = document.getElementById('enhancer-inline');
+const colorPreview = document.getElementById('color-preview');
+
+// OpenCode controls
+const ocEnabledInput = document.getElementById('oc-enabled');
+const ocModeSelect = document.getElementById('oc-mode');
+const ocWebFields = document.getElementById('oc-web-fields');
+const ocServerUrlInput = document.getElementById('oc-server-url');
+const ocTailscaleUrlInput = document.getElementById('oc-tailscale-url');
+const ocConnModeSelect = document.getElementById('oc-conn-mode');
+const ocExePathInput = document.getElementById('oc-exe-path');
+const ocLaunchArgsInput = document.getElementById('oc-launch-args');
+const ocAutoStartInput = document.getElementById('oc-auto-start');
+const ocSeparateWindowInput = document.getElementById('oc-separate-window');
+const ocTsPeersEl = document.getElementById('oc-ts-peers');
+
 const zoomRange = document.getElementById('zoom-range');
 const zoomValue = document.getElementById('zoom-value');
 const closeToTrayInput = document.getElementById('close-to-tray');
@@ -24,6 +46,11 @@ const tsPanelHint = document.getElementById('ts-panel-hint');
 
 const btnTestPrimary = document.getElementById('btn-test-primary');
 const btnTestTailscale = document.getElementById('btn-test-tailscale');
+const btnOcTestPrimary = document.getElementById('btn-oc-test-primary');
+const btnOcTestTs = document.getElementById('btn-oc-test-ts');
+const btnOcOpen = document.getElementById('btn-oc-open');
+const btnOcLaunch = document.getElementById('btn-oc-launch');
+
 const btnZoomReset = document.getElementById('btn-zoom-reset');
 const btnRecordShortcut = document.getElementById('btn-record-shortcut');
 const btnResetShortcut = document.getElementById('btn-reset-shortcut');
@@ -36,6 +63,85 @@ const btnSave = document.getElementById('btn-save');
 let currentShortcut = 'CommandOrControl+Shift+O';
 let isRecordingShortcut = false;
 let tsFormat = 'ip-3000';
+
+const THEME_PALETTES = {
+  'tokyo-night': {
+    bg: '#161822', text: '#c0caf5', prompt: '#7dcfff', cmd: '#7aa2f7',
+    cmdlet: '#2ac3de', flag: '#ff9e64', var: '#bb9af7', str: '#9ece6a',
+    ip: '#f7768e', op: '#89ddff', comment: '#6b7394'
+  },
+  catppuccin: {
+    bg: '#181825', text: '#cdd6f4', prompt: '#94e2d5', cmd: '#89b4fa',
+    cmdlet: '#74c7ec', flag: '#fab387', var: '#cba6f7', str: '#a6e3a1',
+    ip: '#f38ba8', op: '#94e2d5', comment: '#6c7086'
+  },
+  dracula: {
+    bg: '#1e1f29', text: '#f8f8f2', prompt: '#8be9fd', cmd: '#50fa7b',
+    cmdlet: '#8be9fd', flag: '#ffb86c', var: '#bd93f9', str: '#f1fa8c',
+    ip: '#ff79c6', op: '#ff79c6', comment: '#6272a4'
+  },
+  gruvbox: {
+    bg: '#1d2021', text: '#ebdbb2', prompt: '#8ec07c', cmd: '#83a598',
+    cmdlet: '#8ec07c', flag: '#fe8019', var: '#d3869b', str: '#b8bb26',
+    ip: '#fb4934', op: '#fe8019', comment: '#928374'
+  },
+  original: {
+    bg: '#141720', text: '#cbd5e1', prompt: '#cbd5e1', cmd: '#cbd5e1',
+    cmdlet: '#cbd5e1', flag: '#cbd5e1', var: '#cbd5e1', str: '#cbd5e1',
+    ip: '#cbd5e1', op: '#cbd5e1', comment: '#94a3b8'
+  }
+};
+
+function renderColorPreview() {
+  const active = enhancerEnabledInput.checked ? enhancerThemeSelect.value : 'original';
+  const p = THEME_PALETTES[active] || THEME_PALETTES['tokyo-night'];
+  const ansiOk = enhancerEnabledInput.checked && enhancerAnsiInput.checked ? '#9ece6a' : p.text;
+  colorPreview.style.background = p.bg;
+  colorPreview.style.color = p.text;
+  colorPreview.innerHTML = '';
+
+  const lines = [
+    [
+      [p.comment, '# Escaneo y PowerShell sin perder colores'],
+    ],
+    [
+      [p.prompt, '$ '], [p.cmd, 'sudo '], [p.cmd, 'nmap '],
+      [p.flag, '-sC -sV '], [p.ip, '10.10.10.10'], [p.op, ' | '],
+      [p.cmd, 'tee '], [p.str, '"scan.txt"']
+    ],
+    [
+      [p.prompt, 'PS C:\\> '], [p.cmdlet, 'Get-ADUser '], [p.flag, '-Filter '],
+      [p.op, '* '], [p.op, '| '], [p.cmdlet, 'Select-Object '], [p.var, '$env:USERNAME']
+    ],
+    [
+      [ansiOk, '[+]'], [p.text, ' Puerto '], [p.ip, '443/tcp'], [p.text, ' abierto (ANSI SGR)']
+    ]
+  ];
+
+  lines.forEach((tokens, idx) => {
+    tokens.forEach(([color, txt]) => {
+      const s = document.createElement('span');
+      s.style.color = color;
+      s.textContent = txt;
+      colorPreview.appendChild(s);
+    });
+    if (idx < lines.length - 1) {
+      colorPreview.appendChild(document.createTextNode('\n'));
+    }
+  });
+}
+
+function previewEnhancerLive() {
+  renderColorPreview();
+  window.desktopAPI
+    .previewColorEnhancer({
+      enabled: enhancerEnabledInput.checked,
+      theme: enhancerThemeSelect.value,
+      renderAnsi: enhancerAnsiInput.checked,
+      enhanceInline: enhancerInlineInput.checked
+    })
+    .catch(() => {});
+}
 
 function showBox(el, type, text) {
   el.className = `status-box visible ${type}`;
@@ -59,6 +165,11 @@ function syncLoginSubOption() {
     startMinimizedRow.classList.add('disabled');
     startMinimizedInput.checked = false;
   }
+}
+
+function syncOpenCodeMode() {
+  const isExe = ocModeSelect.value === 'executable';
+  ocWebFields.classList.toggle('hidden', isExe);
 }
 
 function stopRecordingShortcut() {
@@ -99,17 +210,18 @@ function mapKeyToElectronAccelerator(event) {
   return [...modifiers, keyName].join('+');
 }
 
-function buildPeerUrl(peer) {
-  if (tsFormat === 'dns-https' && peer.dnsName) {
+function buildPeerUrl(peer, customPort) {
+  if (!customPort && tsFormat === 'dns-https' && peer.dnsName) {
     return `https://${peer.dnsName}`;
   }
   const host = peer.ipv4 || peer.dnsName;
-  const port = tsFormat === 'ip-8080' ? '8080' : '3000';
+  const port = customPort || (tsFormat === 'ip-8080' ? '8080' : '3000');
   return `http://${host}:${port}`;
 }
 
 function renderTailscalePeers(status) {
   tsPeersEl.innerHTML = '';
+  ocTsPeersEl.innerHTML = '';
 
   if (status.connected) {
     tsStatusBadge.className = 'badge ok';
@@ -125,27 +237,32 @@ function renderTailscalePeers(status) {
   if (Array.isArray(status.peers) && status.peers.length > 0) {
     tsPanelHint.textContent = 'Haz clic en un equipo para rellenar el campo de Tailscale:';
     status.peers.forEach((peer) => {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'chip';
-      btn.title = `${peer.name} · ${peer.ipv4 || ''}${peer.dnsName ? ' · ' + peer.dnsName : ''}`;
+      const makeChip = (targetInput, fixedPort) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chip';
+        btn.title = `${peer.name} · ${peer.ipv4 || ''}${peer.dnsName ? ' · ' + peer.dnsName : ''}`;
 
-      const dot = document.createElement('span');
-      dot.className = `dot ${peer.online ? 'online' : 'offline'}`;
-      btn.appendChild(dot);
+        const dot = document.createElement('span');
+        dot.className = `dot ${peer.online ? 'online' : 'offline'}`;
+        btn.appendChild(dot);
 
-      const label = document.createTextNode(
-        `${peer.name}${peer.isSelf ? ' (este PC)' : ''}${peer.ipv4 ? ' · ' + peer.ipv4 : ''}`
-      );
-      btn.appendChild(label);
+        const label = document.createTextNode(
+          `${peer.name}${peer.isSelf ? ' (este PC)' : ''}${peer.ipv4 ? ' · ' + peer.ipv4 : ''}`
+        );
+        btn.appendChild(label);
 
-      btn.addEventListener('click', () => {
-        tailscaleUrlInput.value = buildPeerUrl(peer);
-        hideBox(testStatus);
-        tailscaleUrlInput.focus();
-      });
+        btn.addEventListener('click', () => {
+          targetInput.value = buildPeerUrl(peer, fixedPort);
+          hideBox(testStatus);
+          hideBox(ocStatus);
+          targetInput.focus();
+        });
+        return btn;
+      };
 
-      tsPeersEl.appendChild(btn);
+      tsPeersEl.appendChild(makeChip(tailscaleUrlInput, null));
+      ocTsPeersEl.appendChild(makeChip(ocTailscaleUrlInput, '4096'));
     });
   } else {
     tsPanelHint.textContent =
@@ -168,26 +285,26 @@ async function loadTailscalePeers() {
   }
 }
 
-async function runConnectionTest(inputEl, buttonEl, label) {
+async function runConnectionTest(inputEl, buttonEl, label, targetBox) {
   const rawUrl = inputEl.value.trim();
   if (!rawUrl) {
-    showBox(testStatus, 'error', `Ingresa una dirección en "${label}" para probar.`);
+    showBox(targetBox, 'error', `Ingresa una dirección en "${label}" para probar.`);
     inputEl.focus();
     return;
   }
   buttonEl.disabled = true;
-  showBox(testStatus, 'info', `Probando conexión con ${label}...`);
+  showBox(targetBox, 'info', `Probando conexión con ${label}...`);
   try {
     const res = await window.desktopAPI.testConnection(rawUrl, allowSelfSignedInput.checked);
     if (res.ok) {
       inputEl.value = res.url;
       const via = res.isTailscale ? ' (Tailscale)' : '';
-      showBox(testStatus, 'ok', `${label}${via}: conectado (HTTP ${res.statusCode} · ${res.latencyMs} ms).`);
+      showBox(targetBox, 'ok', `${label}${via}: conectado (HTTP ${res.statusCode} · ${res.latencyMs} ms).`);
     } else {
-      showBox(testStatus, 'error', `${label}: ${res.errorMessage || 'No se pudo conectar.'}`);
+      showBox(targetBox, 'error', `${label}: ${res.errorMessage || 'No se pudo conectar.'}`);
     }
   } catch (err) {
-    showBox(testStatus, 'error', err.message || 'Error al probar conexión.');
+    showBox(targetBox, 'error', err.message || 'Error al probar conexión.');
   } finally {
     buttonEl.disabled = false;
   }
@@ -200,6 +317,13 @@ document.querySelectorAll('.chip[data-url]').forEach((chip) => {
   });
 });
 
+document.querySelectorAll('.chip.oc-preset[data-oc-url]').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    ocServerUrlInput.value = chip.dataset.ocUrl;
+    hideBox(ocStatus);
+  });
+});
+
 document.querySelectorAll('.chip[data-ts-format]').forEach((chip) => {
   chip.addEventListener('click', () => {
     tsFormat = chip.dataset.tsFormat;
@@ -209,8 +333,36 @@ document.querySelectorAll('.chip[data-ts-format]').forEach((chip) => {
 });
 
 btnTsRefresh.addEventListener('click', () => loadTailscalePeers());
-btnTestPrimary.addEventListener('click', () => runConnectionTest(urlInput, btnTestPrimary, 'URL principal'));
-btnTestTailscale.addEventListener('click', () => runConnectionTest(tailscaleUrlInput, btnTestTailscale, 'Tailscale'));
+btnTestPrimary.addEventListener('click', () => runConnectionTest(urlInput, btnTestPrimary, 'URL principal', testStatus));
+btnTestTailscale.addEventListener('click', () => runConnectionTest(tailscaleUrlInput, btnTestTailscale, 'Tailscale', testStatus));
+btnOcTestPrimary.addEventListener('click', () => runConnectionTest(ocServerUrlInput, btnOcTestPrimary, 'OpenCode local', ocStatus));
+btnOcTestTs.addEventListener('click', () => runConnectionTest(ocTailscaleUrlInput, btnOcTestTs, 'OpenCode Tailscale', ocStatus));
+
+btnOcOpen.addEventListener('click', async () => {
+  hideBox(ocStatus);
+  if (ocSeparateWindowInput.checked) {
+    await window.desktopAPI.openOpencodeWindow();
+  } else {
+    await window.desktopAPI.switchWorkspace('opencode');
+  }
+});
+
+btnOcLaunch.addEventListener('click', async () => {
+  const exePath = ocExePathInput.value.trim();
+  const args = ocLaunchArgsInput.value.trim();
+  const res = await window.desktopAPI.launchOpencodeExe(exePath, args, ocModeSelect.value === 'web');
+  if (res.ok) {
+    showBox(ocStatus, 'ok', 'Proceso de OpenCode iniciado correctamente.');
+  } else {
+    showBox(ocStatus, 'error', res.error || 'No se pudo iniciar OpenCode.');
+  }
+});
+
+enhancerEnabledInput.addEventListener('change', previewEnhancerLive);
+enhancerThemeSelect.addEventListener('change', previewEnhancerLive);
+enhancerAnsiInput.addEventListener('change', previewEnhancerLive);
+enhancerInlineInput.addEventListener('change', previewEnhancerLive);
+ocModeSelect.addEventListener('change', syncOpenCodeMode);
 
 zoomRange.addEventListener('input', () => {
   const pct = Number(zoomRange.value);
@@ -274,8 +426,12 @@ window.addEventListener('keydown', (event) => {
 btnClearCache.addEventListener('click', async () => {
   btnClearCache.disabled = true;
   try {
-    await window.desktopAPI.clearCache(false);
-    showBox(globalStatus, 'ok', 'Caché limpiada correctamente.');
+    const res = await window.desktopAPI.clearCache(false);
+    if (res.ok) {
+      showBox(globalStatus, 'ok', 'Caché de WebView2 limpiada correctamente.');
+    } else {
+      showBox(globalStatus, 'error', res.error || 'No se pudo limpiar la caché.');
+    }
   } catch (err) {
     showBox(globalStatus, 'error', err.message || 'No se pudo limpiar la caché.');
   } finally {
@@ -291,8 +447,12 @@ btnClearSession.addEventListener('click', async () => {
 
   btnClearSession.disabled = true;
   try {
-    await window.desktopAPI.clearCache(true);
-    showBox(globalStatus, 'ok', 'Sesión y cookies reiniciadas. Recargando Open WebUI...');
+    const res = await window.desktopAPI.clearCache(true);
+    if (res.ok) {
+      showBox(globalStatus, 'ok', 'Sesión y cookies reiniciadas. Recargando...');
+    } else {
+      showBox(globalStatus, 'error', res.error || 'No se pudo reiniciar la sesión.');
+    }
   } catch (err) {
     showBox(globalStatus, 'error', err.message || 'No se pudo reiniciar la sesión.');
   } finally {
@@ -310,7 +470,7 @@ btnSave.addEventListener('click', async () => {
   const rawTailscale = tailscaleUrlInput.value.trim();
 
   if (!rawPrimary && !rawTailscale) {
-    showBox(globalStatus, 'error', 'Configura al menos una URL principal o una dirección de Tailscale.');
+    showBox(globalStatus, 'error', 'Configura al menos una URL principal o una dirección de Tailscale para Open WebUI.');
     urlInput.focus();
     return;
   }
@@ -328,7 +488,24 @@ btnSave.addEventListener('click', async () => {
       alwaysOnTop: alwaysOnTopInput.checked,
       globalShortcut: currentShortcut,
       openAtLogin: openAtLoginInput.checked,
-      startMinimized: openAtLoginInput.checked && startMinimizedInput.checked
+      startMinimized: openAtLoginInput.checked && startMinimizedInput.checked,
+      colorEnhancer: {
+        enabled: enhancerEnabledInput.checked,
+        theme: enhancerThemeSelect.value,
+        renderAnsi: enhancerAnsiInput.checked,
+        enhanceInline: enhancerInlineInput.checked
+      },
+      opencode: {
+        enabled: ocEnabledInput.checked,
+        mode: ocModeSelect.value,
+        serverUrl: ocServerUrlInput.value.trim(),
+        tailscaleUrl: ocTailscaleUrlInput.value.trim(),
+        connectionMode: ocConnModeSelect.value,
+        executablePath: ocExePathInput.value.trim(),
+        launchArgs: ocLaunchArgsInput.value.trim(),
+        autoStartLocal: ocAutoStartInput.checked,
+        openInSeparateWindow: ocSeparateWindowInput.checked
+      }
     };
 
     const res = await window.desktopAPI.updateSettings(payload);
@@ -355,7 +532,7 @@ async function init() {
   const state = await window.desktopAPI.getState();
   if (!state) return;
 
-  versionPill.textContent = `v${state.appVersion || '1.0.0'}`;
+  versionPill.textContent = `v${state.appVersion || '2.0.0'} · Rust`;
 
   const cfg = state.config || {};
   urlInput.value = cfg.serverUrl || '';
@@ -363,6 +540,25 @@ async function init() {
   connectionModeSelect.value = cfg.connectionMode || 'auto';
   allowSelfSignedInput.checked = Boolean(cfg.allowSelfSigned);
   autoRetryInput.value = String(cfg.autoRetrySeconds || 5);
+
+  const enhancer = cfg.colorEnhancer || {};
+  enhancerEnabledInput.checked = enhancer.enabled !== false;
+  enhancerThemeSelect.value = enhancer.theme || 'tokyo-night';
+  enhancerAnsiInput.checked = enhancer.renderAnsi !== false;
+  enhancerInlineInput.checked = enhancer.enhanceInline !== false;
+  renderColorPreview();
+
+  const oc = cfg.opencode || {};
+  ocEnabledInput.checked = oc.enabled !== false;
+  ocModeSelect.value = oc.mode || 'web';
+  ocServerUrlInput.value = oc.serverUrl || 'http://localhost:4096';
+  ocTailscaleUrlInput.value = oc.tailscaleUrl || '';
+  ocConnModeSelect.value = oc.connectionMode || 'auto';
+  ocExePathInput.value = oc.executablePath || '';
+  ocLaunchArgsInput.value = oc.launchArgs || '';
+  ocAutoStartInput.checked = Boolean(oc.autoStartLocal);
+  ocSeparateWindowInput.checked = Boolean(oc.openInSeparateWindow);
+  syncOpenCodeMode();
 
   const zoomPct = Math.round((cfg.zoomFactor || 1.0) * 100);
   zoomRange.value = String(zoomPct);
@@ -379,8 +575,7 @@ async function init() {
   syncLoginSubOption();
 
   if (!state.isPackaged) {
-    loginHint.textContent =
-      'Se aplica automáticamente al usar el ejecutable empaquetado (.exe).';
+    loginHint.textContent = 'Se aplica automáticamente al usar el ejecutable empaquetado (.exe).';
   }
 
   if (!state.shortcutRegistered && currentShortcut) {

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data:;" />
+  <title>Configuración — Open WebUI Desktop</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="settings-shell">
+    <header class="settings-header">
+      <h1>Configuración</h1>
+      <span id="version-pill" class="version-pill">v2.0.0 · Rust</span>
+    </header>
+
+    <div class="settings-body">
+      <div id="global-status" class="status-box" role="status"></div>
+
+      <!-- Open WebUI & Tailscale -->
+      <section class="settings-section">
+        <h2>Servidor Open WebUI y Tailscale</h2>
+
+        <div class="field">
+          <label for="server-url">URL principal (local o dominio)</label>
+          <div class="input-row">
+            <input
+              id="server-url"
+              type="url"
+              placeholder="http://localhost:3000 (opcional si solo usas Tailscale)"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-test-primary" class="btn btn-secondary">Probar</button>
+          </div>
+          <div class="presets">
+            <button type="button" class="chip" data-url="http://localhost:3000">localhost:3000</button>
+            <button type="button" class="chip" data-url="http://localhost:8080">localhost:8080</button>
+            <button type="button" class="chip" data-url="http://127.0.0.1:3000">127.0.0.1:3000</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="label-row">
+            <label for="tailscale-url">Dirección de Tailscale (IP 100.x.y.z o MagicDNS .ts.net)</label>
+            <span class="badge tailscale">Tailscale</span>
+          </div>
+          <div class="input-row">
+            <input
+              id="tailscale-url"
+              type="url"
+              placeholder="http://100.x.y.z:3000 o https://equipo.tailxxxx.ts.net"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <button type="button" id="btn-test-tailscale" class="btn btn-tailscale">Probar</button>
+          </div>
+
+          <div class="ts-panel">
+            <div class="ts-panel-header">
+              <span id="ts-status-badge" class="badge">Sin consultar</span>
+              <button type="button" id="btn-ts-refresh" class="btn btn-secondary btn-sm">Detectar equipos Tailscale</button>
+            </div>
+            <div class="ts-port-row">
+              <span>Formato al elegir equipo:</span>
+              <button type="button" class="chip active" data-ts-format="ip-3000">IP :3000</button>
+              <button type="button" class="chip" data-ts-format="ip-8080">IP :8080</button>
+              <button type="button" class="chip" data-ts-format="dns-https">MagicDNS HTTPS</button>
+            </div>
+            <div id="ts-peers" class="ts-peers"></div>
+            <p id="ts-panel-hint" class="hint">Puedes detectar tus dispositivos del tailnet o escribir la dirección Tailscale manualmente.</p>
+          </div>
+        </div>
+
+        <div id="test-status" class="status-box" role="status"></div>
+
+        <div class="field">
+          <label for="connection-mode">Modo de conexión</label>
+          <select id="connection-mode">
+            <option value="auto">Automático (intenta principal y si falla usa Tailscale)</option>
+            <option value="primary">Solo servidor principal</option>
+            <option value="tailscale">Solo dirección Tailscale</option>
+          </select>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="allow-self-signed" />
+          <div>
+            <div class="checkbox-title">Aceptar certificados HTTPS autofirmados</div>
+            <div class="checkbox-desc">Se aplica únicamente a los hosts configurados (Open WebUI y OpenCode).</div>
+          </div>
+        </label>
+
+        <div class="field" style="margin-top: 8px; margin-bottom: 0;">
+          <label for="auto-retry">Intervalo de reintento automático cuando no haya conexión (segundos)</label>
+          <input id="auto-retry" type="number" min="3" max="60" step="1" style="max-width: 120px;" />
+        </div>
+      </section>
+
+      <!-- Color Enhancer Section -->
+      <section class="settings-section">
+        <h2>Colores de Comandos y Código (IA)</h2>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="enhancer-enabled" />
+          <div>
+            <div class="checkbox-title">Activar resaltado mejorado de comandos y terminal</div>
+            <div class="checkbox-desc">Colorea bloques sin etiqueta, Bash, Zsh, PowerShell, CMD, Diff y herramientas CLI aunque CodeMirror no los reconozca.</div>
+          </div>
+        </label>
+
+        <div class="field" style="margin-top: 10px;">
+          <label for="enhancer-theme">Paleta de colores</label>
+          <select id="enhancer-theme">
+            <option value="tokyo-night">Tokyo Night (recomendado)</option>
+            <option value="catppuccin">Catppuccin Mocha</option>
+            <option value="dracula">Dracula</option>
+            <option value="gruvbox">Gruvbox Dark</option>
+            <option value="original">Original de Open WebUI (sin modificar)</option>
+          </select>
+          <div id="color-preview" class="color-preview-box"></div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="enhancer-ansi" />
+          <div>
+            <div class="checkbox-title">Renderizar códigos de color ANSI</div>
+            <div class="checkbox-desc">Interpreta secuencias de terminal (16, 256 y TrueColor RGB como \x1b[32m).</div>
+          </div>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="enhancer-inline" />
+          <div>
+            <div class="checkbox-title">Resaltar comandos en línea</div>
+            <div class="checkbox-desc">Aplica color semántico a flags, rutas, variables e IPs dentro de texto normal.</div>
+          </div>
+        </label>
+      </section>
+
+      <!-- OpenCode GUI Integration Section -->
+      <section class="settings-section">
+        <h2>OpenCode GUI (Integración Local o Tailscale)</h2>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="oc-enabled" />
+          <div>
+            <div class="checkbox-title">Habilitar acceso rápido a OpenCode GUI</div>
+            <div class="checkbox-desc">Alterna entre Open WebUI y OpenCode con <span class="kbd">Ctrl+Shift+1</span> / <span class="kbd">Ctrl+Shift+2</span> o desde la bandeja.</div>
+          </div>
+        </label>
+
+        <div class="field" style="margin-top: 8px;">
+          <label for="oc-mode">Modo de integración</label>
+          <select id="oc-mode">
+            <option value="web">Servidor Web (local o por Tailscale dentro de la app)</option>
+            <option value="executable">Ejecutable local (.exe / script externo)</option>
+          </select>
+        </div>
+
+        <div id="oc-web-fields">
+          <div class="field">
+            <label for="oc-server-url">URL local de OpenCode GUI</label>
+            <div class="input-row">
+              <input
+                id="oc-server-url"
+                type="url"
+                placeholder="http://localhost:4096"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="btn-oc-test-primary" class="btn btn-secondary">Probar</button>
+            </div>
+            <div class="presets">
+              <button type="button" class="chip oc-preset" data-oc-url="http://localhost:4096">localhost:4096</button>
+              <button type="button" class="chip oc-preset" data-oc-url="http://127.0.0.1:4096">127.0.0.1:4096</button>
+              <button type="button" class="chip oc-preset" data-oc-url="http://localhost:3001">localhost:3001</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="oc-tailscale-url">URL Tailscale de OpenCode GUI (opcional)</label>
+              <span class="badge tailscale">Tailscale</span>
+            </div>
+            <div class="input-row">
+              <input
+                id="oc-tailscale-url"
+                type="url"
+                placeholder="http://100.x.y.z:4096 o https://equipo.tailxxxx.ts.net:4096"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button type="button" id="btn-oc-test-ts" class="btn btn-tailscale">Probar</button>
+            </div>
+            <div id="oc-ts-peers" class="ts-peers"></div>
+          </div>
+
+          <div class="field">
+            <label for="oc-conn-mode">Modo de conexión OpenCode</label>
+            <select id="oc-conn-mode">
+              <option value="auto">Automático (Local → Tailscale)</option>
+              <option value="primary">Solo URL local</option>
+              <option value="tailscale">Solo Tailscale</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="oc-exe-path">Ruta de ejecutable o comando local (opcional)</label>
+          <input
+            id="oc-exe-path"
+            type="text"
+            placeholder="Ej. D:\Tools\opencode\opencode.exe o opencode"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <div class="field">
+          <label for="oc-launch-args">Argumentos al iniciar (opcional)</label>
+          <input
+            id="oc-launch-args"
+            type="text"
+            placeholder="Ej. web --port 4096 --hostname 0.0.0.0"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="oc-auto-start" />
+          <div>
+            <div class="checkbox-title">Auto-iniciar comando local si el puerto no responde</div>
+            <div class="checkbox-desc">Útil si corres <code>opencode web --port 4096</code> y quieres arrancarlo automáticamente al abrir OpenCode.</div>
+          </div>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="oc-separate-window" />
+          <div>
+            <div class="checkbox-title">Abrir OpenCode GUI en ventana separada</div>
+            <div class="checkbox-desc">Mantiene Open WebUI y OpenCode abiertos al mismo tiempo en ventanas independientes.</div>
+          </div>
+        </label>
+
+        <div id="oc-status" class="status-box" role="status"></div>
+
+        <div class="inline-flex" style="margin-top: 8px;">
+          <button type="button" id="btn-oc-open" class="btn btn-secondary btn-sm">Abrir OpenCode ahora</button>
+          <button type="button" id="btn-oc-launch" class="btn btn-secondary btn-sm">Lanzar ejecutable / comando</button>
+        </div>
+      </section>
+
+      <!-- Interface & Window -->
+      <section class="settings-section">
+        <h2>Interfaz y Ventana</h2>
+
+        <div class="field">
+          <label for="zoom-range">Zoom de interfaz</label>
+          <div class="range-row">
+            <input id="zoom-range" type="range" min="75" max="150" step="5" value="100" />
+            <span id="zoom-value" class="range-value">100%</span>
+            <button type="button" id="btn-zoom-reset" class="btn btn-secondary btn-sm">100%</button>
+          </div>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="close-to-tray" />
+          <div>
+            <div class="checkbox-title">Minimizar a la bandeja del sistema al cerrar</div>
+            <div class="checkbox-desc">Al pulsar X la app queda activa en segundo plano junto al reloj.</div>
+          </div>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="always-on-top" />
+          <div>
+            <div class="checkbox-title">Mantener ventana siempre visible</div>
+            <div class="checkbox-desc">Mantiene la app por encima de otras ventanas.</div>
+          </div>
+        </label>
+      </section>
+
+      <!-- Shortcut & Autostart -->
+      <section class="settings-section">
+        <h2>Atajo global e inicio con Windows</h2>
+
+        <div class="field">
+          <label for="shortcut-input">Atajo global para mostrar / ocultar ventana</label>
+          <div class="shortcut-box">
+            <input
+              id="shortcut-input"
+              class="shortcut-input"
+              type="text"
+              readonly
+              placeholder="Desactivado"
+            />
+            <button type="button" id="btn-record-shortcut" class="btn btn-secondary btn-sm">Grabar</button>
+            <button type="button" id="btn-reset-shortcut" class="btn btn-secondary btn-sm">Default</button>
+            <button type="button" id="btn-clear-shortcut" class="btn btn-secondary btn-sm">Quitar</button>
+          </div>
+          <p class="hint">Haz clic en "Grabar" y presiona una combinación (ej. Ctrl + Shift + O).</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="open-at-login" />
+          <div>
+            <div class="checkbox-title">Iniciar automáticamente con Windows</div>
+            <div id="login-hint" class="checkbox-desc">Abre la app automáticamente al iniciar sesión.</div>
+          </div>
+        </label>
+
+        <label id="start-minimized-row" class="checkbox-row sub-option">
+          <input type="checkbox" id="start-minimized" />
+          <div>
+            <div class="checkbox-title">Iniciar oculto en la bandeja del sistema</div>
+            <div class="checkbox-desc">Arranca en segundo plano sin abrir la ventana al encender el PC.</div>
+          </div>
+        </label>
+      </section>
+
+      <!-- Maintenance -->
+      <section class="settings-section">
+        <h2>Mantenimiento</h2>
+        <div class="inline-flex">
+          <button type="button" id="btn-clear-cache" class="btn btn-secondary btn-sm">Limpiar caché</button>
+          <button type="button" id="btn-clear-session" class="btn btn-danger btn-sm">Reiniciar sesión y cookies</button>
+        </div>
+        <p class="hint">Útil si WebView2 muestra archivos desactualizados o problemas de inicio de sesión.</p>
+      </section>
+    </div>
+
+    <footer class="settings-footer">
+      <button type="button" id="btn-cancel" class="btn btn-secondary">Cancelar</button>
+      <button type="button" id="btn-save" class="btn btn-primary">Guardar cambios</button>
+    </footer>
+  </div>
+
+  <script src="bridge.js"></script>
+  <script src="settings.js"></script>
+</body>
+</html>

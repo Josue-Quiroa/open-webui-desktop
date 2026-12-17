@@ -222,17 +222,9 @@ select:focus {
   flex-shrink: 0;
 }
 
-.dot.online {
-  background: var(--success);
-}
-
-.dot.offline {
-  background: #64748b;
-}
-
-.dot.warn {
-  background: var(--warning);
-}
+.dot.online { background: var(--success); }
+.dot.offline { background: #64748b; }
+.dot.warn { background: var(--warning); }
 
 .badge {
   display: inline-flex;
@@ -339,33 +331,11 @@ select:focus {
   user-select: text;
 }
 
-.status-box.visible {
-  display: block;
-}
-
-.status-box.ok {
-  background: var(--success-bg);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: #86efac;
-}
-
-.status-box.error {
-  background: var(--danger-bg);
-  border: 1px solid rgba(239, 68, 68, 0.35);
-  color: #fca5a5;
-}
-
-.status-box.info {
-  background: rgba(99, 102, 241, 0.12);
-  border: 1px solid rgba(99, 102, 241, 0.35);
-  color: #c7d2fe;
-}
-
-.status-box.warn {
-  background: var(--warning-bg);
-  border: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fcd34d;
-}
+.status-box.visible { display: block; }
+.status-box.ok { background: var(--success-bg); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; }
+.status-box.error { background: var(--danger-bg); border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5; }
+.status-box.info { background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.35); color: #c7d2fe; }
+.status-box.warn { background: var(--warning-bg); border: 1px solid rgba(245, 158, 11, 0.35); color: #fcd34d; }
 
 .actions {
   display: flex;
@@ -398,56 +368,16 @@ select:focus {
   white-space: nowrap;
 }
 
-.btn:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.btn-primary {
-  background: var(--accent);
-  color: #ffffff;
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
-}
-
-.btn-secondary {
-  background: var(--surface-2);
-  color: var(--text);
-  border-color: var(--border);
-}
-
-.btn-secondary:hover:not(:disabled) {
-  border-color: #475569;
-  background: #232b40;
-}
-
-.btn-tailscale {
-  background: rgba(56, 189, 248, 0.16);
-  color: #bae6fd;
-  border-color: rgba(56, 189, 248, 0.45);
-}
-
-.btn-tailscale:hover:not(:disabled) {
-  background: rgba(56, 189, 248, 0.24);
-}
-
-.btn-danger {
-  background: transparent;
-  color: #fca5a5;
-  border-color: rgba(239, 68, 68, 0.4);
-}
-
-.btn-danger:hover:not(:disabled) {
-  background: var(--danger-bg);
-  border-color: var(--danger);
-}
-
-.btn-sm {
-  padding: 5px 10px;
-  font-size: 12px;
-}
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn-primary { background: var(--accent); color: #ffffff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+.btn-secondary { background: var(--surface-2); color: var(--text); border-color: var(--border); }
+.btn-secondary:hover:not(:disabled) { border-color: #475569; background: #232b40; }
+.btn-tailscale { background: rgba(56, 189, 248, 0.16); color: #bae6fd; border-color: rgba(56, 189, 248, 0.45); }
+.btn-tailscale:hover:not(:disabled) { background: rgba(56, 189, 248, 0.24); }
+.btn-danger { background: transparent; color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+.btn-danger:hover:not(:disabled) { background: var(--danger-bg); border-color: var(--danger); }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
 
 .hint {
   font-size: 12px;
@@ -466,11 +396,8 @@ select:focus {
   color: var(--text);
 }
 
-.hidden {
-  display: none !important;
-}
+.hidden { display: none !important; }
 
-/* Offline page specifics */
 .offline-url-row {
   display: flex;
   align-items: center;
@@ -507,6 +434,16 @@ select:focus {
   transition: width 0.25s linear;
 }
 
+.progress-indeterminate {
+  width: 45%;
+  animation: owd-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes owd-slide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(250%); }
+}
+
 .retry-meta {
   display: flex;
   justify-content: space-between;
@@ -515,7 +452,6 @@ select:focus {
   color: var(--text-muted);
 }
 
-/* Settings window layout */
 .settings-shell {
   display: flex;
   flex-direction: column;
@@ -532,10 +468,7 @@ select:focus {
   justify-content: space-between;
 }
 
-.settings-header h1 {
-  font-size: 17px;
-  font-weight: 600;
-}
+.settings-header h1 { font-size: 17px; font-weight: 600; }
 
 .version-pill {
   font-size: 11.5px;
@@ -637,4 +570,18 @@ select:focus {
 .sub-option.disabled {
   opacity: 0.45;
   pointer-events: none;
+}
+
+/* Color preview box in Settings */
+.color-preview-box {
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  font-family: Consolas, "Cascadia Code", monospace;
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow-x: auto;
+  margin-top: 10px;
+  user-select: text;
 }

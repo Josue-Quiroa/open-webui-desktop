@@ -16,8 +16,8 @@ const btnTsRefresh = document.getElementById('btn-ts-refresh');
 const tsPeersEl = document.getElementById('ts-peers');
 const tsPanelHint = document.getElementById('ts-panel-hint');
 
-let activeTab = 'local'; // 'local' | 'tailscale'
-let tsFormat = 'ip-3000'; // 'ip-3000' | 'ip-8080' | 'dns-https'
+let activeTab = 'local';
+let tsFormat = 'ip-3000';
 let tsLoadedOnce = false;
 
 function setStatus(type, message) {

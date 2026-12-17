@@ -1,64 +1,65 @@
-# Open WebUI Desktop
+# Open WebUI Desktop (v2.0.0 — Rust + Tauri v2)
 
-Aplicación de escritorio en **Electron** todo en uno para conectarte a tu instancia existente de **Open WebUI** (local en Docker/Python, remota o a través de **Tailscale**).
+Cliente de escritorio nativo en **Rust (Tauri v2 + WebView2)** para conectarte a tu instancia de **Open WebUI** y **OpenCode GUI** (local, remota o por **Tailscale**), con motor integrado de resaltado de comandos y códigos ANSI para respuestas de IA.
 
-## Funciones incluidas
+> **Respaldo de v1 (Electron):** La versión original en Electron permanece etiquetada en git como `v1-electron`.
 
-- **Conexión local, remota y por Tailscale:**
-  - Soporta direcciones IP de Tailscale (`100.64.0.0/10`, ej. `http://100.x.y.z:3000`), IPv6 de Tailscale y nombres **MagicDNS** (`https://mi-equipo.tailxxxx.ts.net` o `http://mi-equipo.tailxxxx.ts.net:3000`).
-  - **Detección automática de equipos Tailscale:** si tienes Tailscale instalado en Windows, detecta tu estado y lista los dispositivos de tu tailnet para seleccionarlos con un clic (con formato `:3000`, `:8080` o `MagicDNS HTTPS`).
-  - **Respaldo automático (Local → Tailscale):** en Configuración puedes guardar tu URL principal **y** tu dirección Tailscale a la vez. En modo *Automático*, intenta primero tu servidor principal y, si estás fuera de casa o no responde, cambia solo a Tailscale. También puedes alternar con un clic desde la bandeja del sistema.
-- **Reintento automático:** si tu Open WebUI está arrancando o Tailscale está desconectado, muestra el diagnóstico exacto, cuenta regresiva configurable y reconecta automáticamente cuando vuelve a responder.
-- **Bandeja del sistema (System Tray):** se minimiza junto al reloj al cerrar la ventana, muestra la ruta activa (*Principal* o *Tailscale*) y ofrece menú rápido para alternar conexión, recargar, fijar ventana o abrir Configuración.
-- **Atajo global configurable:** por defecto `Ctrl + Shift + O` para mostrar u ocultar la app desde cualquier programa.
-- **Configuración integrada (`Ctrl + ,`):**
-  - URL principal + dirección Tailscale + prueba de conexión independiente para cada una
-  - Modo de conexión (`Automático`, `Solo principal`, `Solo Tailscale`)
-  - Zoom de interfaz (75% – 150%, vista previa en tiempo real y `Ctrl++` / `Ctrl+-` / `Ctrl+0`)
-  - Aceptar certificados HTTPS autofirmados (limitado únicamente a los hosts configurados)
-  - Iniciar automáticamente con Windows (con opción de arrancar oculto en la bandeja)
-  - Ventana siempre visible (*Always on Top*)
-  - Limpiar caché / reiniciar cookies de sesión
-- **Seguridad y experiencia nativa:** `contextIsolation: true`, `sandbox: true`, IPC restringido solo a pantallas locales, permisos de micrófono/notificaciones/portapapeles para los orígenes configurados y apertura de enlaces externos en tu navegador predeterminado.
+## Novedades de la v2 en Rust
 
-## Requisitos
+- **Motor nativo en Rust + WebView2:**
+  - Sin Node.js ni Chromium empaquetado (~6–10 MB en lugar de ~120+ MB en Electron).
+  - Menor consumo de RAM y arranque instantáneo, manteniendo compatibilidad con tu `config.json` de v1 (`%APPDATA%\open-webui-desktop\config.json`).
+- **Motor de Colores para Comandos e IAs (Command & ANSI Enhancer):**
+  - Colorea bloques de consola **sin etiqueta** (` ``` `), `bash`, `sh`, `zsh`, `fish`, `powershell`, `ps1`, `pwsh`, `cmd`, `bat`, `dos`, `console`, `terminal`, `text`, `output` y `diff`.
+  - Funciona de forma **no destructiva sobre CodeMirror 6** y `highlight.js` (mantiene intactos los botones **Copiar** y **Ejecutar**, y permite editar con doble clic o el botón *Editar*).
+  - **Renderizador ANSI completo (SGR):** interpreta secuencias de escape reales (`\x1b[32m`) y literales (`\033[32m`, `\e[1;31m`), con soporte para 16 colores, 256 colores y TrueColor RGB.
+  - **Comandos en línea:** resalta flags, rutas, variables de entorno, IPs y cmdlets dentro de texto normal.
+  - **Temas seleccionables en vivo (`Ctrl + ,` o bandeja):** *Tokyo Night*, *Catppuccin Mocha*, *Dracula*, *Gruvbox Dark* y *Original*.
+- **Integración con OpenCode GUI:**
+  - Configurable con **URL local** (ej. `http://localhost:4096`), **URL Tailscale** (IP o MagicDNS) con detección de peers, o **ejecutable/comando local personalizado**.
+  - Alterna al instante entre Open WebUI y OpenCode GUI (`Ctrl + Shift + 1` / `Ctrl + Shift + 2`) o ábrelo en una **ventana independiente**; opcionalmente auto-inicia tu comando local si el puerto no responde.
+- **Conexión local, remota y Tailscale:**
+  - Respaldo automático (*Principal → Tailscale*), detección de dispositivos de tu tailnet, reintento automático con diagnóstico exacto y latencia en `ms`.
+- **Seguridad nativa en WebView2:**
+  - IPC restringido **únicamente** a las pantallas locales (`setup.html`, `settings.html`, `offline.html`); las páginas remotas nunca tienen acceso a comandos de Rust.
+  - Certificados HTTPS autofirmados y permisos (micrófono, portapapeles, notificaciones) restringidos exclusivamente a los hosts configurados.
 
-- **Node.js 20 LTS o superior** (en Windows puedes instalarlo con `nvm install lts` y `nvm use lts`, o `winget install OpenJS.NodeJS.LTS`).
+## Requisitos para compilar desde el código fuente
 
-## Uso rápido
-
-```powershell
-cd D:\open-webui-desktop
-npm install
-npm start
-```
-
-## Generar `.exe` (Portable o Instalador)
+- **Rust** (`rustc` + `cargo`, instalado con `rustup`)
+- **Microsoft Visual Studio Build Tools** (C++ x64) y **WebView2 Runtime** (incluido en Windows 10/11)
+- **Tauri CLI v2** (solo para generar el instalador NSIS):
 
 ```powershell
-# Generar ambos (instalador NSIS + .exe portable)
-npm run build:win
-
-# Solo ejecutable portable (.exe sin instalación)
-npm run build:portable
-
-# Solo instalador de Windows (.exe con accesos directos)
-npm run build:installer
+cargo install tauri-cli --version "^2" --locked
 ```
 
-Los ejecutables se generan en la carpeta `dist\`.
+*(No requiere Node.js ni npm.)*
 
-## Tip para Tailscale + Open WebUI
+## Uso y compilación
 
-Si conectas usando IP de Tailscale (`http://100.x.y.z:3000` o `:8080`), asegúrate de que tu servidor Open WebUI escuche en `0.0.0.0` (por defecto en Docker con `-p 3000:8080` ya queda accesible; con `open-webui serve` usa `--host 0.0.0.0`) o expónlo con `tailscale serve` para acceder vía `https://tu-equipo.tailxxxx.ts.net`.
+```powershell
+# Ejecutar pruebas unitarias
+cd src-tauri
+cargo test
 
-## Atajos útiles dentro de la app
+# Compilar ejecutable portable (.exe) en release
+cargo build --release
+
+# Generar instalador NSIS (.exe)
+cargo tauri build --bundles nsis
+```
+
+## Atajos de teclado
 
 | Atajo | Acción |
 | --- | --- |
 | `Ctrl + Shift + O` | Mostrar / ocultar ventana (atajo global, configurable) |
 | `Ctrl + ,` | Abrir Configuración |
-| `Ctrl + R` / `F5` | Recargar Open WebUI |
+| `Ctrl + Shift + 1` | Cambiar a Open WebUI |
+| `Ctrl + Shift + 2` | Cambiar a OpenCode GUI |
+| `Ctrl + R` / `F5` | Recargar vista actual |
 | `Ctrl + +` / `Ctrl + -` / `Ctrl + 0` | Acercar / Alejar / Restablecer zoom |
 | `Ctrl + Shift + H` | Ocultar en la bandeja del sistema |
 | `Alt` | Mostrar barra de menú |
+| `Ctrl + Shift + I` | Herramientas de desarrollo (DevTools) |
