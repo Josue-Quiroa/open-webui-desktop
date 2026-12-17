@@ -27,7 +27,10 @@ const ocExePathInput = document.getElementById('oc-exe-path');
 const ocLaunchArgsInput = document.getElementById('oc-launch-args');
 const ocAutoStartInput = document.getElementById('oc-auto-start');
 const ocSeparateWindowInput = document.getElementById('oc-separate-window');
+const ocTsStatusBadge = document.getElementById('oc-ts-status-badge');
+const btnOcTsRefresh = document.getElementById('btn-oc-ts-refresh');
 const ocTsPeersEl = document.getElementById('oc-ts-peers');
+const ocTsPanelHint = document.getElementById('oc-ts-panel-hint');
 
 const zoomRange = document.getElementById('zoom-range');
 const zoomValue = document.getElementById('zoom-value');
@@ -63,6 +66,7 @@ const btnSave = document.getElementById('btn-save');
 let currentShortcut = 'CommandOrControl+Shift+O';
 let isRecordingShortcut = false;
 let tsFormat = 'ip-3000';
+let ocTsFormat = 'ip-4096';
 
 const THEME_PALETTES = {
   'tokyo-night': {
@@ -210,12 +214,15 @@ function mapKeyToElectronAccelerator(event) {
   return [...modifiers, keyName].join('+');
 }
 
-function buildPeerUrl(peer, customPort) {
-  if (!customPort && tsFormat === 'dns-https' && peer.dnsName) {
+function buildPeerUrl(peer, format) {
+  if (format === 'dns-https' && peer.dnsName) {
     return `https://${peer.dnsName}`;
   }
   const host = peer.ipv4 || peer.dnsName;
-  const port = customPort || (tsFormat === 'ip-8080' ? '8080' : '3000');
+  let port = '3000';
+  if (format === 'ip-8080') port = '8080';
+  else if (format === 'ip-4096') port = '4096';
+  else if (format === 'ip-3001') port = '3001';
   return `http://${host}:${port}`;
 }
 
@@ -223,21 +230,29 @@ function renderTailscalePeers(status) {
   tsPeersEl.innerHTML = '';
   ocTsPeersEl.innerHTML = '';
 
-  if (status.connected) {
-    tsStatusBadge.className = 'badge ok';
-    tsStatusBadge.textContent = 'Tailscale conectado';
-  } else if (status.installed) {
-    tsStatusBadge.className = 'badge warn';
-    tsStatusBadge.textContent = `Tailscale: ${status.backendState || 'Desconectado'}`;
-  } else {
-    tsStatusBadge.className = 'badge';
-    tsStatusBadge.textContent = 'CLI no detectada (modo manual)';
-  }
+  const applyBadge = (badgeEl) => {
+    if (!badgeEl) return;
+    if (status.connected) {
+      badgeEl.className = 'badge ok';
+      badgeEl.textContent = 'Tailscale conectado';
+    } else if (status.installed) {
+      badgeEl.className = 'badge warn';
+      badgeEl.textContent = `Tailscale: ${status.backendState || 'Desconectado'}`;
+    } else {
+      badgeEl.className = 'badge';
+      badgeEl.textContent = 'CLI no detectada (modo manual)';
+    }
+  };
+  applyBadge(tsStatusBadge);
+  applyBadge(ocTsStatusBadge);
 
   if (Array.isArray(status.peers) && status.peers.length > 0) {
     tsPanelHint.textContent = 'Haz clic en un equipo para rellenar el campo de Tailscale:';
+    if (ocTsPanelHint) {
+      ocTsPanelHint.textContent = 'Haz clic en un equipo para rellenar la URL Tailscale de OpenCode:';
+    }
     status.peers.forEach((peer) => {
-      const makeChip = (targetInput, fixedPort) => {
+      const makeChip = (targetInput, getFormat, statusBoxToHide) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'chip';
@@ -253,35 +268,46 @@ function renderTailscalePeers(status) {
         btn.appendChild(label);
 
         btn.addEventListener('click', () => {
-          targetInput.value = buildPeerUrl(peer, fixedPort);
-          hideBox(testStatus);
-          hideBox(ocStatus);
+          targetInput.value = buildPeerUrl(peer, getFormat());
+          hideBox(statusBoxToHide);
           targetInput.focus();
         });
         return btn;
       };
 
-      tsPeersEl.appendChild(makeChip(tailscaleUrlInput, null));
-      ocTsPeersEl.appendChild(makeChip(ocTailscaleUrlInput, '4096'));
+      tsPeersEl.appendChild(makeChip(tailscaleUrlInput, () => tsFormat, testStatus));
+      ocTsPeersEl.appendChild(makeChip(ocTailscaleUrlInput, () => ocTsFormat, ocStatus));
     });
   } else {
-    tsPanelHint.textContent =
+    const emptyMsg =
       status.error || 'No se encontraron equipos activos. Escribe tu IP Tailscale (100.x.y.z:3000) o MagicDNS arriba.';
+    tsPanelHint.textContent = emptyMsg;
+    if (ocTsPanelHint) ocTsPanelHint.textContent = emptyMsg;
   }
 }
 
 async function loadTailscalePeers() {
   btnTsRefresh.disabled = true;
+  if (btnOcTsRefresh) btnOcTsRefresh.disabled = true;
   tsStatusBadge.className = 'badge';
   tsStatusBadge.textContent = 'Consultando Tailscale...';
+  if (ocTsStatusBadge) {
+    ocTsStatusBadge.className = 'badge';
+    ocTsStatusBadge.textContent = 'Consultando Tailscale...';
+  }
   try {
     const status = await window.desktopAPI.getTailscaleStatus();
     renderTailscalePeers(status);
   } catch {
     tsStatusBadge.className = 'badge';
     tsStatusBadge.textContent = 'Modo manual';
+    if (ocTsStatusBadge) {
+      ocTsStatusBadge.className = 'badge';
+      ocTsStatusBadge.textContent = 'Modo manual';
+    }
   } finally {
     btnTsRefresh.disabled = false;
+    if (btnOcTsRefresh) btnOcTsRefresh.disabled = false;
   }
 }
 
@@ -332,29 +358,75 @@ document.querySelectorAll('.chip[data-ts-format]').forEach((chip) => {
   });
 });
 
+document.querySelectorAll('.chip[data-oc-ts-format]').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    ocTsFormat = chip.dataset.ocTsFormat;
+    document.querySelectorAll('.chip[data-oc-ts-format]').forEach((c) => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+
 btnTsRefresh.addEventListener('click', () => loadTailscalePeers());
+if (btnOcTsRefresh) btnOcTsRefresh.addEventListener('click', () => loadTailscalePeers());
 btnTestPrimary.addEventListener('click', () => runConnectionTest(urlInput, btnTestPrimary, 'URL principal', testStatus));
 btnTestTailscale.addEventListener('click', () => runConnectionTest(tailscaleUrlInput, btnTestTailscale, 'Tailscale', testStatus));
 btnOcTestPrimary.addEventListener('click', () => runConnectionTest(ocServerUrlInput, btnOcTestPrimary, 'OpenCode local', ocStatus));
 btnOcTestTs.addEventListener('click', () => runConnectionTest(ocTailscaleUrlInput, btnOcTestTs, 'OpenCode Tailscale', ocStatus));
 
+function collectOpenCodeConfig() {
+  return {
+    enabled: ocEnabledInput.checked,
+    mode: ocModeSelect.value,
+    serverUrl: ocServerUrlInput.value.trim(),
+    tailscaleUrl: ocTailscaleUrlInput.value.trim(),
+    connectionMode: ocConnModeSelect.value,
+    executablePath: ocExePathInput.value.trim(),
+    launchArgs: ocLaunchArgsInput.value.trim(),
+    autoStartLocal: ocAutoStartInput.checked,
+    openInSeparateWindow: ocSeparateWindowInput.checked
+  };
+}
+
 btnOcOpen.addEventListener('click', async () => {
   hideBox(ocStatus);
-  if (ocSeparateWindowInput.checked) {
-    await window.desktopAPI.openOpencodeWindow();
-  } else {
-    await window.desktopAPI.switchWorkspace('opencode');
+  btnOcOpen.disabled = true;
+  try {
+    const oc = collectOpenCodeConfig();
+    const saveRes = await window.desktopAPI.updateSettings({ opencode: oc });
+    if (!saveRes.ok) {
+      showBox(ocStatus, 'error', saveRes.error || 'No se pudo guardar la configuración de OpenCode.');
+      return;
+    }
+
+    if (oc.openInSeparateWindow) {
+      await window.desktopAPI.openOpencodeWindow();
+    } else {
+      await window.desktopAPI.switchWorkspace('opencode');
+    }
+    await window.desktopAPI.closeSettings();
+  } catch (err) {
+    showBox(ocStatus, 'error', err.message || 'No se pudo abrir OpenCode GUI.');
+  } finally {
+    btnOcOpen.disabled = false;
   }
 });
 
 btnOcLaunch.addEventListener('click', async () => {
+  hideBox(ocStatus);
   const exePath = ocExePathInput.value.trim();
   const args = ocLaunchArgsInput.value.trim();
-  const res = await window.desktopAPI.launchOpencodeExe(exePath, args, ocModeSelect.value === 'web');
-  if (res.ok) {
-    showBox(ocStatus, 'ok', 'Proceso de OpenCode iniciado correctamente.');
-  } else {
-    showBox(ocStatus, 'error', res.error || 'No se pudo iniciar OpenCode.');
+  btnOcLaunch.disabled = true;
+  try {
+    const res = await window.desktopAPI.launchOpencodeExe(exePath, args, ocModeSelect.value === 'web');
+    if (res.ok) {
+      showBox(ocStatus, 'ok', 'Proceso de OpenCode iniciado correctamente.');
+    } else {
+      showBox(ocStatus, 'error', res.error || 'No se pudo iniciar OpenCode.');
+    }
+  } catch (err) {
+    showBox(ocStatus, 'error', err.message || 'Error al ejecutar OpenCode.');
+  } finally {
+    btnOcLaunch.disabled = false;
   }
 });
 
@@ -495,17 +567,7 @@ btnSave.addEventListener('click', async () => {
         renderAnsi: enhancerAnsiInput.checked,
         enhanceInline: enhancerInlineInput.checked
       },
-      opencode: {
-        enabled: ocEnabledInput.checked,
-        mode: ocModeSelect.value,
-        serverUrl: ocServerUrlInput.value.trim(),
-        tailscaleUrl: ocTailscaleUrlInput.value.trim(),
-        connectionMode: ocConnModeSelect.value,
-        executablePath: ocExePathInput.value.trim(),
-        launchArgs: ocLaunchArgsInput.value.trim(),
-        autoStartLocal: ocAutoStartInput.checked,
-        openInSeparateWindow: ocSeparateWindowInput.checked
-      }
+      opencode: collectOpenCodeConfig()
     };
 
     const res = await window.desktopAPI.updateSettings(payload);
@@ -585,6 +647,8 @@ async function init() {
       `El atajo "${formatAcceleratorForDisplay(currentShortcut)}" no pudo registrarse (puede estar ocupado por otra app).`
     );
   }
+
+  loadTailscalePeers().catch(() => {});
 }
 
 init();

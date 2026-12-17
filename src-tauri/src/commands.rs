@@ -275,12 +275,12 @@ pub async fn retry_now(app: AppHandle) -> ProbeResult {
 }
 
 #[tauri::command]
-pub fn open_settings(app: AppHandle) {
+pub async fn open_settings(app: AppHandle) {
     open_settings_window(&app);
 }
 
 #[tauri::command]
-pub fn close_settings(app: AppHandle) {
+pub async fn close_settings(app: AppHandle) {
     close_settings_window(&app);
 }
 

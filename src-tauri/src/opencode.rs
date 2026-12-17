@@ -37,18 +37,26 @@ pub fn split_args(raw: &str) -> Vec<String> {
     args
 }
 
+pub fn normalize_executable_path(raw: &str) -> String {
+    raw.trim()
+        .trim_matches('"')
+        .trim_matches('\'')
+        .trim()
+        .to_string()
+}
+
 pub fn launch_opencode_executable(
     executable_path: &str,
     launch_args: &str,
     hidden_console: bool,
 ) -> Result<(), String> {
-    let trimmed = executable_path.trim();
+    let trimmed = normalize_executable_path(executable_path);
     if trimmed.is_empty() {
         return Err("Configura primero la ruta del ejecutable o comando de OpenCode.".to_string());
     }
 
     let args = split_args(launch_args);
-    let mut cmd = Command::new(trimmed);
+    let mut cmd = Command::new(&trimmed);
     cmd.args(&args);
     cmd.stdin(Stdio::null());
     cmd.stdout(Stdio::null());
@@ -76,5 +84,15 @@ mod tests {
             args,
             vec!["web", "--port", "4096", "--dir", r"C:\My Projects\App"]
         );
+    }
+
+    #[test]
+    fn normalizes_quoted_windows_executable_paths() {
+        assert_eq!(
+            normalize_executable_path(r#"  "D:\Tools\OpenCode\opencode.exe"  "#),
+            r"D:\Tools\OpenCode\opencode.exe"
+        );
+        assert_eq!(normalize_executable_path("  'opencode' "), "opencode");
+        assert_eq!(normalize_executable_path("   "), "");
     }
 }

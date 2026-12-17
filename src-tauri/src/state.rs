@@ -10,6 +10,7 @@ use serde::Serialize;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, RwLock};
 use tauri::tray::TrayIcon;
+use tauri::window::Color;
 use tauri::{AppHandle, Manager, PhysicalPosition, PhysicalSize, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutState};
@@ -197,8 +198,8 @@ pub fn apply_color_enhancer_live(app: &AppHandle) {
     }
 }
 
-pub fn load_local_page(app: &AppHandle, file: &str) {
-    if let Some(win) = app.get_webview_window("main") {
+pub fn load_local_page_in(app: &AppHandle, window_label: &str, file: &str) {
+    if let Some(win) = app.get_webview_window(window_label) {
         let _ = win.set_zoom(1.0);
         #[cfg(target_os = "windows")]
         let target = format!("http://tauri.localhost/{file}");
@@ -213,13 +214,17 @@ pub fn load_local_page(app: &AppHandle, file: &str) {
     }
 }
 
+pub fn load_local_page(app: &AppHandle, file: &str) {
+    load_local_page_in(app, "main", file);
+}
+
 pub fn load_setup_page(app: &AppHandle) {
     let ws = app.state::<AppState>().get_config().active_workspace;
     set_active_target(app, &ws, "", None);
     load_local_page(app, "setup.html");
 }
 
-pub fn load_offline_page(app: &AppHandle, error_msg: &str) {
+pub fn load_offline_page_in(app: &AppHandle, window_label: &str, error_msg: &str) {
     let state = app.state::<AppState>();
     {
         let mut rt = state.runtime.write().unwrap();
@@ -229,7 +234,11 @@ pub fn load_offline_page(app: &AppHandle, error_msg: &str) {
             error_msg.to_string()
         };
     }
-    load_local_page(app, "offline.html");
+    load_local_page_in(app, window_label, "offline.html");
+}
+
+pub fn load_offline_page(app: &AppHandle, error_msg: &str) {
+    load_offline_page_in(app, "main", error_msg);
 }
 
 pub fn navigate_to_remote(app: &AppHandle, workspace: &str, url_str: &str, latency_ms: Option<u64>) {
@@ -535,33 +544,35 @@ pub fn open_settings_window(app: &AppHandle) {
         return;
     }
 
-    let mut builder = WebviewWindowBuilder::new(
-        app,
-        "settings",
-        WebviewUrl::App("settings.html".into()),
-    )
-    .title("Configuración — Open WebUI Desktop")
-    .inner_size(680.0, 780.0)
-    .min_inner_size(540.0, 600.0)
-    .resizable(true)
-    .maximizable(false)
-    .minimizable(false)
-    .center();
-
-    if let Some(main_win) = app.get_webview_window("main") {
-        if main_win.is_visible().unwrap_or(false) {
-            if let Ok(b) = builder.parent(&main_win) {
-                builder = b;
-            } else {
-                // Fallback if parent ownership moved on error
-                return;
-            }
+    let app_handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        if let Some(win) = app_handle.get_webview_window("settings") {
+            let _ = win.unminimize();
+            let _ = win.show();
+            let _ = win.set_focus();
+            return;
         }
-    }
 
-    if let Ok(win) = builder.build() {
-        let _ = win.remove_menu();
-    }
+        let builder = WebviewWindowBuilder::new(
+            &app_handle,
+            "settings",
+            WebviewUrl::App("settings.html".into()),
+        )
+        .title("Configuración — Open WebUI Desktop")
+        .inner_size(680.0, 780.0)
+        .min_inner_size(540.0, 600.0)
+        .resizable(true)
+        .maximizable(false)
+        .minimizable(false)
+        .focused(true)
+        .background_color(Color(11, 13, 20, 255))
+        .center();
+
+        if let Ok(win) = builder.build() {
+            let _ = win.show();
+            let _ = win.set_focus();
+        }
+    });
 }
 
 pub fn close_settings_window(app: &AppHandle) {
@@ -640,6 +651,7 @@ pub fn open_opencode_separate_window(app: &AppHandle) {
         .title("OpenCode GUI — Open WebUI Desktop")
         .inner_size(1200.0, 820.0)
         .min_inner_size(640.0, 480.0)
+        .background_color(Color(11, 13, 20, 255))
         .initialization_script(&init_script)
         .on_new_window(move |url, _features| {
             let allowed = policy_new_win
@@ -662,7 +674,7 @@ pub fn open_opencode_separate_window(app: &AppHandle) {
                 policy,
                 Arc::new(move |failed_url, msg| {
                     set_active_target(&app_fail, "opencode", &failed_url, None);
-                    load_offline_page(&app_fail, &msg);
+                    load_offline_page_in(&app_fail, "opencode", &msg);
                 }),
             );
         }
@@ -717,6 +729,7 @@ pub fn create_main_window(app: &AppHandle, start_hidden: bool) {
         .inner_size(w, h)
         .min_inner_size(640.0, 480.0)
         .visible(false)
+        .background_color(Color(11, 13, 20, 255))
         .always_on_top(cfg.always_on_top)
         .initialization_script(&init_script)
         .on_new_window(move |url, _features| {

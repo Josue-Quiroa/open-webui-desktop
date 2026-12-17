@@ -193,7 +193,20 @@
               />
               <button type="button" id="btn-oc-test-ts" class="btn btn-tailscale">Probar</button>
             </div>
-            <div id="oc-ts-peers" class="ts-peers"></div>
+            <div class="ts-panel">
+              <div class="ts-panel-header">
+                <span id="oc-ts-status-badge" class="badge">Sin consultar</span>
+                <button type="button" id="btn-oc-ts-refresh" class="btn btn-secondary btn-sm">Detectar equipos Tailscale</button>
+              </div>
+              <div class="ts-port-row">
+                <span>Formato al elegir equipo:</span>
+                <button type="button" class="chip active" data-oc-ts-format="ip-4096">IP :4096</button>
+                <button type="button" class="chip" data-oc-ts-format="ip-3001">IP :3001</button>
+                <button type="button" class="chip" data-oc-ts-format="dns-https">MagicDNS HTTPS</button>
+              </div>
+              <div id="oc-ts-peers" class="ts-peers"></div>
+              <p id="oc-ts-panel-hint" class="hint">Detecta equipos de tu tailnet para rellenar la URL Tailscale de OpenCode.</p>
+            </div>
           </div>
 
           <div class="field">
